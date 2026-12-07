@@ -1,0 +1,45 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+
+# Local environment & databases
+.env
+.env.local
+frontend/.env.local
+*.db
+*.sqlite
+*.sqlite3
+
+# Local photo storage & generated thumbnails (privacy: never commit client photos)
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Raw and synthetic datasets (keep folder structure & schema, ignore large image files)
+ml/data/raw/*
+!ml/data/raw/.gitkeep
+ml/data/synthetic/*
+!ml/data/synthetic/.gitkeep
+ml/data/splits/*.csv
+ml/data/splits/*.json
+
+# Trained model binaries (reproducible via ml/train.py)
+ml/models/*.joblib
+ml/models/*.pt
+ml/models/*.pth
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

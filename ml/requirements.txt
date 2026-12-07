@@ -1,0 +1,21 @@
+# Picksel ML Pipeline Dependencies
+# Core image processing & HEIC support
+opencv-python>=4.9.0
+numpy>=1.26.0,<2.0.0
+Pillow>=10.3.0
+pillow-heif>=0.16.0
+
+# Machine learning & serialization
+scikit-learn>=1.4.0
+joblib>=1.4.0
+pandas>=2.2.0
+
+# Face / subject detection (falls back to OpenCV saliency if unavailable)
+mediapipe>=0.10.14
+
+# Reporting, charts & reproducible notebook
+matplotlib>=3.8.0
+jupyter>=1.0.0
+
+# Testing
+pytest>=8.2.0
