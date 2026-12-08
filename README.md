@@ -1,6 +1,7 @@
 # Picksel — AI-Assisted Photo Culling for Photographers
 
 > **Live Web App (Vercel):** https://picksel.vercel.app  
+> **UI/UX Design Process (Lo-Fi → Hi-Fi):** [docs/design/DESIGN_PROCESS.md](docs/design/DESIGN_PROCESS.md)  
 > **AI Algorithm Flow & Technical Spec:** [docs/ai_algorithm_flow.md](docs/ai_algorithm_flow.md)  
 > **System Architecture:** [docs/architecture.md](docs/architecture.md)
 
@@ -82,7 +83,10 @@ picksel/
 │   ├── ai_algorithm_flow.md      # Detailed AI algorithm flow, 24 features, formulas & anti-leakage rules
 │   ├── architecture.md           # Mermaid architecture & data-flow documentation
 │   ├── evaluation_for_report.md  # Auto-generated report summary from ml/reports/
-│   └── design/                   # Editable FigCraft design file (picksel-pro-v2.figcraft) & previews
+│   └── design/
+│       ├── DESIGN_PROCESS.md     # Full UX/UI progression (Low-Fidelity Wireframes -> High-Fidelity Optical Editorial)
+│       ├── lofi/                 # Low-fidelity wireframes (.figcraft + 3 PNG artboards)
+│       └── hifi/                 # High-fidelity v2 UI & brand board (.figcraft + 4 PNG artboards)
 ├── AI_USAGE_LOG.md               # Honest AI usage declaration template
 └── README.md                     # This instruction manual
 ```
