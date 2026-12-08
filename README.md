@@ -1,5 +1,9 @@
 # Picksel — AI-Assisted Photo Culling for Photographers
 
+> **Live Web App (Vercel):** https://picksel.vercel.app  
+> **AI Algorithm Flow & Technical Spec:** [docs/ai_algorithm_flow.md](docs/ai_algorithm_flow.md)  
+> **System Architecture:** [docs/architecture.md](docs/architecture.md)
+
 Picksel is a 100% local, AI-assisted photo culling web application built to help photographers complete first-pass selection faster while reducing information overload and decision fatigue.
 
 Every uploaded photo is analyzed locally using computer-vision feature extraction and multi-label machine learning models, grouping potential issues into 5 categories:
@@ -13,19 +17,41 @@ Photos without detected issues go into **Bagus**. The photographer always has th
 
 ---
 
+## How the AI Algorithm Works (Quick Flow)
+
+For the full mathematical specification, feature table (all 24 CV features), model comparison details, and anti-leakage split rules, see **[docs/ai_algorithm_flow.md](docs/ai_algorithm_flow.md)**.
+
+```mermaid
+flowchart LR
+    A["Photo Batch\n(JPG / PNG / WebP / HEIC)"] --> B["Safe Decode + EXIF\n+ <=480px Thumbnail"]
+    B --> C["Subject Detection\n(Haar Face -> Saliency)"]
+    C --> D["24 CV Features\n+ 64-Bin Histogram"]
+    D --> E["Multi-Label Scoring\n(RF / SVM / Rule Baseline)"]
+    E --> F["Thresholds + Mode\n(Center / 1/3 / Bebas)"]
+    F --> G["Flags + Primary Group\n+ Indonesian Explanation"]
+    G --> H["Photographer Override\n(Keep / Reject / Move)\nAlways Wins"]
+```
+
+---
+
 ## Folder Structure
 
 ```text
 picksel/
-├── frontend/                     # Next.js 15 (App Router) + TypeScript + Tailwind CSS (Indonesian UI)
+├── frontend/                     # Next.js 15 (App Router) + TypeScript + Tailwind CSS (Vercel-ready)
+│   ├── public/demo/              # 12 real editorial studio sample photos for 1-click Demo Shoot
 │   └── src/
 │       ├── app/
-│       │   ├── page.tsx          # Studio workspace (Unggah, Progres, Tinjau, Seleksi Akhir)
-│       │   └── ethics/page.tsx   # Tentang & Etika AI page
-│       ├── components/           # UploadView, AnalysisProgress, ReviewWorkspace,
+│       │   ├── page.tsx          # Dual-theme Studio (Warm Daylight Paper Ingest + Graphite Darkroom)
+│       │   ├── ethics/page.tsx   # Tentang & Etika AI page
+│       │   ├── icon.svg          # Bespoke Optical Aperture-Pixel SVG favicon
+│       │   └── api/              # Vercel Next.js API routes (/api/health, /api/model-meta)
+│       ├── components/           # PickselLogo, UploadView, AnalysisProgress, ReviewWorkspace,
 │       │                         # PhotoDetailModal, CompareModal, SettingsDrawer,
 │       │                         # FinalSelectionView, HistogramChart
-│       └── lib/                  # Typed REST API client & domain types
+│       └── lib/
+│           ├── engine/           # Browser CV Engine (cvAnalyzer, scoring, idbStore, exporter, unifiedClient)
+│           └── api.ts            # Optional Python FastAPI bridge client
 ├── backend/                      # FastAPI + SQLite (WAL) + multiprocessing analysis service
 │   ├── app/
 │   │   ├── main.py               # All REST endpoints + ZIP/CSV export
@@ -53,8 +79,10 @@ picksel/
 │   ├── notebooks/reproduce_evaluation.ipynb
 │   └── tests/                    # Pytest suites (setup, dataset pipeline, ML pipeline)
 ├── docs/
+│   ├── ai_algorithm_flow.md      # Detailed AI algorithm flow, 24 features, formulas & anti-leakage rules
 │   ├── architecture.md           # Mermaid architecture & data-flow documentation
-│   └── evaluation_for_report.md  # Auto-generated report summary from ml/reports/
+│   ├── evaluation_for_report.md  # Auto-generated report summary from ml/reports/
+│   └── design/                   # Editable FigCraft design file (picksel-pro-v2.figcraft) & previews
 ├── AI_USAGE_LOG.md               # Honest AI usage declaration template
 └── README.md                     # This instruction manual
 ```
