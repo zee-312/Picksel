@@ -266,16 +266,17 @@ def test_label_helper_server_workflow(tmp_path: Path) -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{port}"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     try:
         # 1. Root page renders HTML.
-        with urllib.request.urlopen(f"{base}/") as resp:
+        with opener.open(f"{base}/") as resp:
             assert resp.status == 200
             html = resp.read().decode("utf-8")
             assert "Picksel" in html
 
         # 2. /api/photos discovers all 3 files with inferred sessions.
-        with urllib.request.urlopen(f"{base}/api/photos") as resp:
+        with opener.open(f"{base}/api/photos") as resp:
             data = json.loads(resp.read().decode("utf-8"))
         assert data["counts"]["total"] == 3
         assert data["counts"]["labeled"] == 0
@@ -285,7 +286,7 @@ def test_label_helper_server_workflow(tmp_path: Path) -> None:
 
         # 3. /api/image streams JPEG preview for valid image.
         q_valid = urllib.parse.urlencode({"path": "raw/shoot_1/p1.jpg"})
-        with urllib.request.urlopen(f"{base}/api/image?{q_valid}") as resp:
+        with opener.open(f"{base}/api/image?{q_valid}") as resp:
             assert resp.status == 200
             assert resp.headers["Content-Type"] == "image/jpeg"
             assert resp.read(2) == b"\xff\xd8"  # JPEG SOI marker
@@ -293,13 +294,13 @@ def test_label_helper_server_workflow(tmp_path: Path) -> None:
         # 4. /api/image returns 422 cleanly for corrupt file.
         q_corrupt = urllib.parse.urlencode({"path": "raw/shoot_2/broken.jpg"})
         with pytest.raises(urllib.error.HTTPError) as exc_corrupt:
-            urllib.request.urlopen(f"{base}/api/image?{q_corrupt}")
+            opener.open(f"{base}/api/image?{q_corrupt}")
         assert exc_corrupt.value.code == 422
 
         # 5. /api/image blocks path traversal with 403.
         q_escape = urllib.parse.urlencode({"path": "../../outside.jpg"})
         with pytest.raises(urllib.error.HTTPError) as exc_escape:
-            urllib.request.urlopen(f"{base}/api/image?{q_escape}")
+            opener.open(f"{base}/api/image?{q_escape}")
         assert exc_escape.value.code == 403
 
         # 6. POST /api/label saves atomically and updates without duplicating rows.
@@ -326,7 +327,7 @@ def test_label_helper_server_workflow(tmp_path: Path) -> None:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req) as resp:
+            with opener.open(req) as resp:
                 assert resp.status == 200
                 result = json.loads(resp.read().decode("utf-8"))
                 assert result["status"] == "saved"

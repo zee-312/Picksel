@@ -1,27 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
+import { getPhotoDetail, patchDecision } from "@/lib/engine/unifiedClient";
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
-import { getPhotoDetail, mediaUrl, patchPhotoDecision } from "@/lib/api";
-import {
-  CATEGORY_BADGE_STYLES,
+  CATEGORY_TEXT_COLORS,
   DEFECT_CATEGORIES,
   GROUP_LABELS,
   type DecisionStatus,
+  type EngineMode,
   type GroupKey,
   type PhotoDetail,
 } from "@/lib/types";
 import { HistogramChart } from "./HistogramChart";
 
 interface PhotoDetailModalProps {
+  engineMode: EngineMode;
   photoId: string | null;
   hasPrev: boolean;
   hasNext: boolean;
@@ -41,6 +35,7 @@ const MOVABLE_GROUPS: Array<Exclude<GroupKey, "all">> = [
 ];
 
 export function PhotoDetailModal({
+  engineMode,
   photoId,
   hasPrev,
   hasNext,
@@ -62,7 +57,7 @@ export function PhotoDetailModal({
     let active = true;
     setLoading(true);
     setZoomed(false);
-    getPhotoDetail(photoId)
+    getPhotoDetail(engineMode, photoId)
       .then((res) => {
         if (active) setDetail(res);
       })
@@ -72,7 +67,7 @@ export function PhotoDetailModal({
     return () => {
       active = false;
     };
-  }, [photoId]);
+  }, [engineMode, photoId]);
 
   async function applyDecision(
     status?: DecisionStatus,
@@ -82,7 +77,7 @@ export function PhotoDetailModal({
     if (!detail || saving) return;
     setSaving(true);
     try {
-      const updated = await patchPhotoDecision(detail.id, {
+      const updated = await patchDecision(engineMode, detail.id, {
         status,
         overriddenCategory,
         clearOverride,
@@ -99,9 +94,8 @@ export function PhotoDetailModal({
     function onKeyDown(e: KeyboardEvent) {
       const tag = (document.activeElement?.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (e.key === "Escape") {
-        onClose();
-      } else if (e.key === "ArrowLeft" && hasPrev) {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft" && hasPrev) {
         e.preventDefault();
         onPrev();
       } else if (e.key === "ArrowRight" && hasNext) {
@@ -116,6 +110,9 @@ export function PhotoDetailModal({
       } else if (e.key.toLowerCase() === "r") {
         e.preventDefault();
         applyDecision("reject");
+      } else if (e.key.toLowerCase() === "u") {
+        e.preventDefault();
+        applyDecision("undecided");
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -128,58 +125,56 @@ export function PhotoDetailModal({
   const effGroup = (detail?.effectiveCategory ?? "pending") as GroupKey;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/90 backdrop-blur-sm">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-surface-900 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="truncate text-sm font-semibold text-white">
-            {detail?.filename ?? "Memuat detail foto..."}
+    <div className="fixed inset-0 z-50 flex flex-col bg-darkroom-950/98 backdrop-blur-sm">
+      <div className="flex items-center justify-between border-b border-darkroom-700 bg-darkroom-850 px-5 py-3">
+        <div className="flex min-w-0 items-center gap-3 font-mono">
+          <span className="truncate text-xs font-semibold text-[#F4F1EA]">
+            {detail?.filename ?? "MEMUAT..."}
           </span>
           {detail && (
-            <span className="hidden text-xs text-zinc-400 sm:inline">
-              {detail.width} &times; {detail.height}px
+            <span className="hidden text-[11px] text-[#8E8880] sm:inline">
+              {detail.width}×{detail.height}px{detail.exifSummary ? ` · ${detail.exifSummary}` : ""}
             </span>
           )}
           {detail && (
             <span
-              className={`rounded border px-2 py-0.5 text-xs font-medium ${
-                CATEGORY_BADGE_STYLES[effGroup] ?? CATEGORY_BADGE_STYLES.pending
+              className={`text-[11px] font-semibold uppercase ${
+                CATEGORY_TEXT_COLORS[effGroup] ?? "text-[#8E8880]"
               }`}
             >
               {GROUP_LABELS[effGroup] ?? effGroup}
-              {detail.decision.overriddenCategory ? " (Manual)" : ""}
+              {detail.decision.overriddenCategory ? " (MANUAL)" : ""}
             </span>
           )}
         </div>
+
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setZoomed((z) => !z)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-surface-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-surface-700"
+            className="inline-flex items-center gap-1.5 rounded border border-darkroom-600 bg-darkroom-750 px-3 py-1.5 font-mono text-[11px] text-[#F4F1EA] hover:bg-darkroom-700"
           >
-            {zoomed ? <ZoomOut className="h-4 w-4" /> : <ZoomIn className="h-4 w-4" />}
-            {zoomed ? "Perkecil (Space)" : "Perbesar (Space)"}
+            {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
+            {zoomed ? "PERKECIL [SPACE]" : "ZOOM 1:1 [SPACE]"}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-surface-800 hover:text-white"
-            aria-label="Tutup detail"
+            className="rounded border border-darkroom-700 p-1.5 text-[#ABA59B] hover:text-white"
+            aria-label="Tutup Loupe"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_360px]">
-        {/* Photo Stage */}
-        <div className="relative flex items-center justify-center overflow-auto bg-black p-4">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_340px]">
+        <div className="relative flex items-center justify-center overflow-auto bg-darkroom-950 p-4">
           {hasPrev && (
             <button
               type="button"
               onClick={onPrev}
-              className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-zinc-700 bg-black/70 p-2.5 text-white hover:bg-zinc-800"
+              className="absolute left-4 top-1/2 z-10 -translate-y-1/2 rounded border border-darkroom-600 bg-darkroom-900/90 p-2.5 text-[#F4F1EA] hover:bg-darkroom-800"
               aria-label="Foto sebelumnya"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -187,17 +182,17 @@ export function PhotoDetailModal({
           )}
 
           {loading || !detail ? (
-            <div className="text-sm text-zinc-400">Memuat foto resolusi penuh...</div>
+            <div className="font-mono text-xs text-[#757068]">MEMUAT RESOLUSI PENUH...</div>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={mediaUrl(detail.originalUrl)}
+              src={detail.originalUrl}
               alt={detail.filename}
               onClick={() => setZoomed((z) => !z)}
-              className={`cursor-zoom-in rounded transition-transform duration-200 ${
+              className={`cursor-zoom-in transition-transform duration-200 ${
                 zoomed
                   ? "max-h-none max-w-none scale-150 cursor-zoom-out"
-                  : "max-h-[calc(100vh-140px)] max-w-full object-contain"
+                  : "max-h-[calc(100vh-120px)] max-w-full object-contain"
               }`}
             />
           )}
@@ -206,7 +201,7 @@ export function PhotoDetailModal({
             <button
               type="button"
               onClick={onNext}
-              className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-zinc-700 bg-black/70 p-2.5 text-white hover:bg-zinc-800"
+              className="absolute right-4 top-1/2 z-10 -translate-y-1/2 rounded border border-darkroom-600 bg-darkroom-900/90 p-2.5 text-[#F4F1EA] hover:bg-darkroom-800"
               aria-label="Foto berikutnya"
             >
               <ChevronRight className="h-5 w-5" />
@@ -214,107 +209,101 @@ export function PhotoDetailModal({
           )}
         </div>
 
-        {/* Side Inspector */}
-        <aside className="flex flex-col gap-5 overflow-y-auto border-t border-zinc-800 bg-surface-900 p-5 lg:border-l lg:border-t-0">
-          {/* Decision Buttons */}
+        <aside className="flex flex-col gap-4 overflow-y-auto border-t border-darkroom-700 bg-darkroom-850 p-4 lg:border-l lg:border-t-0">
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Keputusan Fotografer (Override AI)
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8E8880]">
+              KEPUTUSAN FOTOGRAFER
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => applyDecision("keep")}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
+                className={`rounded py-2 text-xs font-semibold transition ${
                   status === "keep"
-                    ? "border-emerald-400 bg-emerald-600 text-white"
-                    : "border-zinc-700 bg-surface-800 text-zinc-200 hover:border-emerald-500/60"
+                    ? "bg-sage-600 text-[#F4F1EA]"
+                    : "border border-darkroom-600 bg-darkroom-750 text-[#C8C3BA] hover:border-sage-600"
                 }`}
               >
-                <Check className="h-4 w-4" /> Simpan (K)
+                Simpan (K)
               </button>
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => applyDecision("reject")}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
+                className={`rounded py-2 text-xs font-semibold transition ${
                   status === "reject"
-                    ? "border-rose-400 bg-rose-600 text-white"
-                    : "border-zinc-700 bg-surface-800 text-zinc-200 hover:border-rose-500/60"
+                    ? "bg-[#B9381C] text-[#F4F1EA]"
+                    : "border border-darkroom-600 bg-darkroom-750 text-[#C8C3BA] hover:border-[#8A301B]"
                 }`}
               >
-                <X className="h-4 w-4" /> Tolak (R)
+                Tolak (R)
               </button>
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="flex-1 text-xs text-zinc-400">
-                Pindah Grup (Manual Override)
-                <select
-                  value={detail?.decision.overriddenCategory ?? ""}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (!val) {
-                      applyDecision(undefined, null, true);
-                    } else {
-                      applyDecision(undefined, val as Exclude<GroupKey, "all">, false);
-                    }
-                  }}
-                  className="mt-1 w-full rounded-lg border border-zinc-700 bg-surface-950 px-2.5 py-2 text-xs text-zinc-100"
-                >
-                  <option value="">
-                    Ikuti AI ({detail?.primaryCategory ? GROUP_LABELS[detail.primaryCategory] : "-"})
+              <select
+                value={detail?.decision.overriddenCategory ?? ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) applyDecision(undefined, null, true);
+                  else applyDecision(undefined, val as Exclude<GroupKey, "all">, false);
+                }}
+                aria-label="Override grup"
+                className="flex-1 rounded border border-darkroom-700 bg-darkroom-900 px-2.5 py-2 text-xs text-[#C8C3BA]"
+              >
+                <option value="">
+                  Override Grup: {detail?.primaryCategory ? GROUP_LABELS[detail.primaryCategory] : "-"} (AI)
+                </option>
+                {MOVABLE_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    Pindah ke: {GROUP_LABELS[g]}
                   </option>
-                  {MOVABLE_GROUPS.map((g) => (
-                    <option key={g} value={g}>
-                      Pindah ke: {GROUP_LABELS[g]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                ))}
+              </select>
               {status !== "undecided" && (
                 <button
                   type="button"
                   onClick={() => applyDecision("undecided")}
-                  title="Reset status menjadi belum diputuskan"
-                  className="mt-5 rounded-lg border border-zinc-700 p-2 text-zinc-400 hover:bg-surface-800 hover:text-white"
+                  title="Reset keputusan (U)"
+                  className="rounded border border-darkroom-700 p-2 text-[#8E8880] hover:text-white"
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Histogram */}
-          {detail && <HistogramChart bins={detail.histogram} />}
-
-          {/* Probabilities */}
           {detail && (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Probabilitas AI per Kategori
-                </p>
-                {detail.modelVersion && (
-                  <span className="text-[10px] font-mono text-zinc-500">{detail.modelVersion}</span>
-                )}
-              </div>
+            <HistogramChart
+              bins={detail.histogram}
+              clippedHighlightsPct={detail.features.pct_clipped_highlights}
+              darkPixelsPct={detail.features.pct_dark_pixels}
+            />
+          )}
+
+          {detail && (
+            <div className="space-y-2">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8E8880]">
+                PROBABILITAS DETEKSI AI
+              </p>
               <div className="space-y-2">
                 {DEFECT_CATEGORIES.map((cat) => {
                   const prob = detail.probabilities[cat] ?? 0;
                   const active = Boolean(detail.flags[cat]);
                   return (
                     <div key={cat} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className={active ? "font-semibold text-white" : "text-zinc-400"}>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className={active ? "font-semibold text-vermilion-500" : "text-[#9A958C]"}>
                           {GROUP_LABELS[cat]} {active ? "(Aktif)" : ""}
                         </span>
-                        <span className="font-mono text-zinc-300">{(prob * 100).toFixed(0)}%</span>
+                        <span className="font-mono tabular-nums text-[#C8C3BA]">
+                          {(prob * 100).toFixed(0)}%
+                        </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-800">
+                      <div className="h-1 w-full bg-darkroom-700">
                         <div
-                          className={`h-full rounded-full ${active ? "bg-amber-400" : "bg-zinc-600"}`}
+                          className={`h-full ${active ? "bg-vermilion-500" : "bg-[#6E6960]"}`}
                           style={{ width: `${Math.min(100, Math.round(prob * 100))}%` }}
                         />
                       </div>
@@ -325,25 +314,26 @@ export function PhotoDetailModal({
             </div>
           )}
 
-          {/* Explanations */}
           {detail && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                Penjelasan AI
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8E8880]">
+                CATATAN DIAGNOSTIK
               </p>
-              <div className="space-y-2">
-                {Object.entries(detail.reasons).map(([key, text]) => (
-                  <div
-                    key={key}
-                    className="rounded-lg border border-zinc-800 bg-surface-950 p-3 text-xs leading-relaxed text-zinc-300"
+              {Object.entries(detail.reasons).map(([key, text]) => (
+                <div
+                  key={key}
+                  className="rounded border border-darkroom-700 bg-darkroom-900 p-3 text-xs leading-relaxed text-[#C8C3BA]"
+                >
+                  <span
+                    className={`mb-1 block font-mono text-[10px] font-semibold uppercase ${
+                      CATEGORY_TEXT_COLORS[key] ?? "text-[#F4F1EA]"
+                    }`}
                   >
-                    <span className="mb-1 block font-semibold text-zinc-100">
-                      {GROUP_LABELS[key as GroupKey] ?? key}
-                    </span>
-                    {text}
-                  </div>
-                ))}
-              </div>
+                    {GROUP_LABELS[key as GroupKey] ?? key}
+                  </span>
+                  {text}
+                </div>
+              ))}
             </div>
           )}
         </aside>

@@ -8,6 +8,7 @@ export type DefectCategory =
 export type GroupKey = "all" | "bagus" | DefectCategory;
 export type DecisionStatus = "keep" | "reject" | "undecided";
 export type CompositionMode = "center" | "thirds" | "free";
+export type EngineMode = "browser" | "fastapi";
 
 export interface ThresholdSettings {
   blur: number;
@@ -24,12 +25,14 @@ export interface SessionSettings {
 
 export interface SessionRecord {
   id: string;
+  name?: string;
   createdAt: string;
   settings: SessionSettings;
   status: "idle" | "running" | "completed" | "failed";
   totalPhotos: number;
   processedPhotos: number;
   errorMessage: string | null;
+  engine?: EngineMode;
 }
 
 export interface PhotoDecision {
@@ -44,6 +47,8 @@ export interface PhotoCardItem {
   filename: string;
   width: number;
   height: number;
+  fileSize?: number;
+  exifSummary?: string;
   hasThumb: boolean;
   thumbUrl: string | null;
   probabilities: Partial<Record<DefectCategory, number>>;
@@ -116,6 +121,19 @@ export interface UploadBatchResult {
   }>;
 }
 
+export const DEFAULT_THRESHOLDS: ThresholdSettings = {
+  blur: 0.5,
+  off_center: 0.5,
+  poor_quality: 0.5,
+  overexposed: 0.5,
+  underexposed: 0.5,
+};
+
+export const DEFAULT_SESSION_SETTINGS: SessionSettings = {
+  thresholds: { ...DEFAULT_THRESHOLDS },
+  compositionMode: "center",
+};
+
 export const DEFECT_CATEGORIES: DefectCategory[] = [
   "blur",
   "off_center",
@@ -135,7 +153,7 @@ export const GROUP_ORDER: GroupKey[] = [
 ];
 
 export const GROUP_LABELS: Record<GroupKey, string> = {
-  all: "Semua",
+  all: "Semua Foto",
   bagus: "Bagus",
   blur: "Blur",
   off_center: "Tidak Center",
@@ -144,12 +162,22 @@ export const GROUP_LABELS: Record<GroupKey, string> = {
   underexposed: "Underexposed",
 };
 
+export const CATEGORY_TEXT_COLORS: Record<string, string> = {
+  bagus: "text-[#6CC39B]",
+  blur: "text-[#D9A14A]",
+  off_center: "text-[#8EB8C9]",
+  poor_quality: "text-[#C594B8]",
+  overexposed: "text-[#E05A34]",
+  underexposed: "text-[#9A95B8]",
+  pending: "text-[#8E8880]",
+};
+
 export const CATEGORY_BADGE_STYLES: Record<string, string> = {
-  bagus: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  blur: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  off_center: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  poor_quality: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  overexposed: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  underexposed: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  pending: "bg-zinc-700/40 text-zinc-300 border-zinc-600/40",
+  bagus: "bg-[#1D7A56]/15 text-[#6CC39B] border-[#1D7A56]/40",
+  blur: "bg-[#C4821E]/15 text-[#D9A14A] border-[#C4821E]/40",
+  off_center: "bg-[#4A7C91]/15 text-[#8EB8C9] border-[#4A7C91]/40",
+  poor_quality: "bg-[#8A5A7E]/15 text-[#C594B8] border-[#8A5A7E]/40",
+  overexposed: "bg-[#D94B26]/15 text-[#E05A34] border-[#D94B26]/40",
+  underexposed: "bg-[#5B567A]/20 text-[#A7A2C8] border-[#5B567A]/40",
+  pending: "bg-[#262421] text-[#8E8880] border-[#383530]",
 };

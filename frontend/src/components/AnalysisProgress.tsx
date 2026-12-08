@@ -1,16 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Cpu, Loader2, AlertCircle, ArrowRight } from "lucide-react";
-import { getProgress, mediaUrl } from "@/lib/api";
-import { CATEGORY_BADGE_STYLES, GROUP_LABELS, type GroupKey, type ProgressResponse } from "@/lib/types";
+import { ArrowRight, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { getProgress } from "@/lib/engine/unifiedClient";
+import {
+  CATEGORY_TEXT_COLORS,
+  GROUP_LABELS,
+  type EngineMode,
+  type GroupKey,
+  type ProgressResponse,
+} from "@/lib/types";
 
 interface AnalysisProgressProps {
+  engineMode: EngineMode;
   sessionId: string;
   onComplete: () => void;
 }
 
-export function AnalysisProgress({ sessionId, onComplete }: AnalysisProgressProps) {
+export function AnalysisProgress({ engineMode, sessionId, onComplete }: AnalysisProgressProps) {
   const [progress, setProgress] = useState<ProgressResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,11 +27,11 @@ export function AnalysisProgress({ sessionId, onComplete }: AnalysisProgressProp
 
     async function poll() {
       try {
-        const data = await getProgress(sessionId);
+        const data = await getProgress(engineMode, sessionId);
         if (!active) return;
         setProgress(data);
         if (data.status === "running" || data.status === "idle") {
-          timer = setTimeout(poll, 600);
+          timer = setTimeout(poll, 350);
         }
       } catch (err) {
         if (!active) return;
@@ -37,107 +44,95 @@ export function AnalysisProgress({ sessionId, onComplete }: AnalysisProgressProp
       active = false;
       if (timer) clearTimeout(timer);
     };
-  }, [sessionId]);
+  }, [engineMode, sessionId]);
 
   const isDone = progress?.status === "completed";
   const isFailed = progress?.status === "failed";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="rounded-2xl border border-zinc-800 bg-surface-900 p-6 space-y-4">
+    <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
+      <div className="rounded-md border border-darkroom-700 bg-darkroom-850 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3.5">
             {isDone ? (
-              <CheckCircle2 className="h-7 w-7 text-emerald-400" />
+              <CheckCircle2 className="h-6 w-6 text-sage-400" />
             ) : isFailed ? (
-              <AlertCircle className="h-7 w-7 text-rose-400" />
+              <AlertCircle className="h-6 w-6 text-vermilion-500" />
             ) : (
-              <Loader2 className="h-7 w-7 animate-spin text-blue-400" />
+              <Loader2 className="h-6 w-6 animate-spin text-vermilion-500" />
             )}
             <div>
-              <h1 className="text-xl font-semibold text-white">
+              <h1 className="font-serif text-xl text-[#F4F1EA]">
                 {isDone
-                  ? "Analisis AI Selesai"
+                  ? "Analisis selesai — siap ditinjau"
                   : isFailed
-                    ? "Analisis Mengalami Kendala"
-                    : "Menganalisis Foto Secara Lokal..."}
+                    ? "Analisis mengalami kendala"
+                    : "Menganalisis ketajaman, eksposur, & komposisi..."}
               </h1>
-              <p className="text-xs text-zinc-400">
+              <p className="mt-0.5 font-mono text-xs text-[#8E8880] tabular-nums">
                 {progress
-                  ? `${progress.processed} dari ${progress.total} foto selesai diproses (${progress.percent.toFixed(1)}%)`
-                  : "Memulai worker pool lokal..."}
+                  ? `${progress.processed} / ${progress.total} FOTO (${progress.percent.toFixed(1)}%) · MODEL: ${progress.modelVersion}`
+                  : "Memulai mesin analisis lokal..."}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {progress?.modelVersion && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-surface-800 px-3 py-1 text-xs text-zinc-300">
-                <Cpu className="h-3.5 w-3.5 text-blue-400" />
-                Model: {progress.modelVersion}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={onComplete}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500"
-            >
-              {isDone ? "Buka Ruang Tinjauan" : "Tinjau Sementara"}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onComplete}
+            className="inline-flex items-center gap-2 rounded-md bg-vermilion-600 px-4 py-2 text-xs font-semibold text-[#F4F1EA] transition hover:bg-vermilion-500"
+          >
+            {isDone ? "Buka Contact Sheet" : "Tinjau Sementara"}
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
 
-        <div className="h-3 w-full overflow-hidden rounded-full bg-surface-800">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-darkroom-700">
           <div
-            className={`h-full transition-all duration-300 ${
-              isDone ? "bg-emerald-500" : isFailed ? "bg-rose-500" : "bg-blue-500"
+            className={`h-full transition-all duration-200 ${
+              isDone ? "bg-sage-600" : isFailed ? "bg-vermilion-600" : "bg-vermilion-500"
             }`}
-            style={{ width: `${progress?.percent ?? 5}%` }}
+            style={{ width: `${progress?.percent ?? 4}%` }}
           />
         </div>
 
         {(error || progress?.errorMessage) && (
-          <p className="text-sm text-rose-400">{error || progress?.errorMessage}</p>
+          <p className="text-xs text-vermilion-500">{error || progress?.errorMessage}</p>
         )}
       </div>
 
-      {/* Incremental Thumbnail Stream */}
+      {/* Live Streaming Contact Sheet Preview */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-zinc-300">
-            Pratinjau Hasil Terbaru ({progress?.recentThumbs.length ?? 0})
-          </h2>
-          <span className="text-xs text-zinc-500">Thumbnail muncul bertahap saat worker selesai</span>
+        <div className="flex items-center justify-between font-mono text-[11px] text-[#8E8880]">
+          <span>PRATINJAU HASIL TERBARU ({progress?.recentThumbs.length ?? 0})</span>
+          <span>THUMBNAIL MUNCUL BERTAHAP</span>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {(progress?.recentThumbs ?? []).map((item) => {
             const cat = item.primaryCategory as GroupKey;
-            const badgeStyle = CATEGORY_BADGE_STYLES[cat] ?? CATEGORY_BADGE_STYLES.pending;
+            const txtColor = CATEGORY_TEXT_COLORS[cat] ?? "text-[#8E8880]";
             return (
               <div
                 key={item.id}
-                className="overflow-hidden rounded-lg border border-zinc-800 bg-surface-900"
+                className="overflow-hidden rounded border border-darkroom-700 bg-darkroom-800"
               >
-                <div className="aspect-[4/3] w-full bg-surface-950">
+                <div className="aspect-[4/3] w-full bg-darkroom-900">
                   {item.thumbUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={mediaUrl(item.thumbUrl)}
+                      src={item.thumbUrl}
                       alt={item.filename}
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />
                   )}
                 </div>
-                <div className="space-y-1 p-2">
-                  <p className="truncate text-[11px] text-zinc-300">{item.filename}</p>
-                  <span
-                    className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-medium ${badgeStyle}`}
-                  >
+                <div className="space-y-0.5 px-2.5 py-2 font-mono">
+                  <p className="truncate text-[11px] text-[#F4F1EA]">{item.filename}</p>
+                  <p className={`text-[10px] uppercase ${txtColor}`}>
                     {GROUP_LABELS[cat] ?? cat}
-                  </span>
+                  </p>
                 </div>
               </div>
             );
